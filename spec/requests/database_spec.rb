@@ -114,4 +114,91 @@ RSpec.describe 'Database Endpoints' do
       end
     end
   end
+
+  describe 'database query' do
+    let(:user) { create(:user) }
+    let(:lambda_client) { Aws::Lambda::Client.new(stub_responses: true) }
+
+    before do
+      allow(Aws::ECSCredentials).to receive(:new)
+      allow(EnvConfig).to receive(:DATABASE_QUERY_LAMBDA).and_return('wca-database-query')
+      allow(Aws::Lambda::Client).to receive(:new).and_return(lambda_client)
+    end
+
+    def stub_lambda(status, body)
+      lambda_client.stub_responses(:invoke, { status_code: 200, payload: StringIO.new({ status: status, body: body }.to_json) })
+    end
+
+    it 'sends signed-out visitors to sign in, keeping the query for afterwards' do
+      get database_query_path(sqlQuery: 'SELECT 1')
+      expect(response).to redirect_to(new_user_session_path)
+    end
+
+    it 'refuses to run queries for signed-out visitors' do
+      post database_query_path, params: { sqlQuery: 'SELECT 1' }, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    context 'when signed in' do
+      before { sign_in user }
+
+      it 'prefills the page with the query from the link' do
+        get database_query_path(sqlQuery: 'SELECT id FROM persons')
+        expect(response).to be_successful
+        expect(response.body).to include('SELECT id FROM persons')
+      end
+
+      it 'returns what the Lambda returns, and sends it only the query parameters' do
+        stub_lambda(200, { headers: ['id'], content: [['1']], totalElements: 1, exportDate: '2026-12-09 18:30:00' })
+
+        post database_query_path, params: { sqlQuery: 'SELECT 1 AS id', page: 0, size: 25, admin: true }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to eq('headers' => ['id'], 'content' => [['1']], 'totalElements' => 1, 'exportDate' => '2026-12-09 18:30:00')
+        payload = JSON.parse(lambda_client.api_requests.last[:params][:payload])
+        expect(payload).to eq('sqlQuery' => 'SELECT 1 AS id', 'page' => 0, 'size' => 25)
+      end
+
+      it 'passes SQL errors through to the user' do
+        stub_lambda(400, { error: "1054: Unknown column 'nope' in 'field list'" })
+
+        post database_query_path, params: { sqlQuery: 'SELECT nope' }, as: :json
+
+        expect(response).to have_http_status(:bad_request)
+        expect(response.parsed_body['error']).to eq("1054: Unknown column 'nope' in 'field list'")
+      end
+
+      it 'hides Lambda crashes behind a generic error' do
+        lambda_client.stub_responses(:invoke, { status_code: 200, function_error: 'Unhandled', payload: StringIO.new('{"errorMessage":"secret detail"}') })
+
+        post database_query_path, params: { sqlQuery: 'SELECT 1' }, as: :json
+
+        expect(response).to have_http_status(:service_unavailable)
+        expect(response.body).not_to include('secret detail')
+      end
+
+      it 'asks the user to retry when every Lambda slot is busy' do
+        lambda_client.stub_responses(:invoke, 'TooManyRequestsException')
+
+        post database_query_path, params: { sqlQuery: 'SELECT 1' }, as: :json
+
+        expect(response).to have_http_status(:service_unavailable)
+        expect(response.parsed_body['error']).to start_with('Too many queries are running')
+        expect(Rails.cache.exist?("database_query_running/#{user.id}")).to be false
+      end
+
+      it 'refuses a second query while one is running, and frees the slot afterwards' do
+        Rails.cache.write("database_query_running/#{user.id}", true)
+        post database_query_path, params: { sqlQuery: 'SELECT 1' }, as: :json
+        expect(response).to have_http_status(:too_many_requests)
+        expect(lambda_client.api_requests).to be_empty
+
+        Rails.cache.delete("database_query_running/#{user.id}")
+        stub_lambda(200, { headers: [], content: [], totalElements: 0, exportDate: nil })
+        post database_query_path, params: { sqlQuery: 'SELECT 1' }, as: :json
+        expect(response).to have_http_status(:ok)
+        expect(Rails.cache.exist?("database_query_running/#{user.id}")).to be false
+      end
+    end
+  end
 end

@@ -1,10 +1,13 @@
 # frozen_string_literal: true
 
 class DatabaseController < ApplicationController
+  before_action :authenticate_user!, only: %i[query run_query]
+
   if Rails.env.production?
     rate_limit to: 5, within: 1.day, name: "results_export", only: %i[sql_permalink tsv_permalink results_permalink]
     rate_limit to: 5, within: 1.day, name: "dev_export",     only: %i[dev_export_permalink]
     rate_limit to: 5, within: 1.day, name: "payload_export", only: %i[payload_export_permalink]
+    rate_limit to: 30, within: 10.minutes, by: -> { current_user.id }, name: "database_query", only: %i[run_query]
   end
 
   RESULTS_EXPORT_FILE_TYPES = %w[sql tsv].freeze
@@ -80,6 +83,39 @@ class DatabaseController < ApplicationController
 
   def developer_export
     @rel_download_path = DbDumpHelper.public_s3_path(DbDumpHelper::DEVELOPER_EXPORT_SQL_PERMALINK)
+  end
+
+  def query
+    @sql_query = params[:sqlQuery]
+  end
+
+  def run_query
+    # Allow one running query per user, so one user cannot use all of the Lambda's reserved concurrency.
+    # The lock expires on its own in case this process dies before the ensure below deletes it.
+    lock_key = "database_query_running/#{current_user.id}"
+    lock_acquired = Rails.cache.write(lock_key, true, unless_exist: true, expires_in: 2.minutes)
+    return render json: { error: "You already have a query running. Wait for it to finish." }, status: :too_many_requests unless lock_acquired
+
+    begin
+      response = Aws::Lambda::Client.new(
+        region: EnvConfig.AWS_REGION,
+        credentials: Aws::ECSCredentials.new,
+        # The Lambda can run for up to its own 75 s timeout. Never retry: that would run the same slow query again.
+        http_read_timeout: 80,
+        retry_limit: 0,
+      ).invoke(
+        function_name: EnvConfig.DATABASE_QUERY_LAMBDA,
+        payload: params.permit(:sqlQuery, :page, :size).to_h.to_json,
+      )
+      return render json: { error: "The query service failed. Please try again later." }, status: :service_unavailable if response.function_error
+
+      result = JSON.parse(response.payload.read)
+      render json: result['body'], status: result['status']
+    rescue Aws::Lambda::Errors::TooManyRequestsException
+      render json: { error: "Too many queries are running right now. Try again in a minute." }, status: :service_unavailable
+    ensure
+      Rails.cache.delete(lock_key)
+    end
   end
 
   def self.render_readme(rendering_engine, export_timestamp, version)

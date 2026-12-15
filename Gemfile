@@ -60,6 +60,7 @@ gem 'aws-sdk-s3'
 gem 'aws-sdk-sqs'
 gem 'aws-sdk-rds'
 gem 'aws-sdk-cloudfront'
+gem 'aws-sdk-lambda'
 
 gem 'redis'
 # Faster Redis library

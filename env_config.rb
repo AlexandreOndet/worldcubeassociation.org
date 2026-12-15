@@ -33,6 +33,7 @@ EnvConfig = SuperConfig.new(raise_exception: !is_compiling_assets) do
     mandatory :CDN_EXPORTS_DISTRIBUTION_ID, :string
     mandatory :REGISTRATION_QUEUE, :string
     mandatory :LIVE_QUEUE, :string
+    mandatory :DATABASE_QUERY_LAMBDA, :string
 
     if is_compiling_assets
       mandatory :V2_REGISTRATIONS_POLL_URL, :string
@@ -60,6 +61,7 @@ EnvConfig = SuperConfig.new(raise_exception: !is_compiling_assets) do
     optional :WRC_WEBHOOK_URL, :string, ''
     optional :REGISTRATION_QUEUE, :string, ''
     optional :LIVE_QUEUE, :string, ''
+    optional :DATABASE_QUERY_LAMBDA, :string, ''
     optional :DEVELOPMENT_OFFLINE_MODE, :bool, false
 
     optional :V2_REGISTRATIONS_POLL_URL, :string, ''

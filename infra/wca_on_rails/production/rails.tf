@@ -147,6 +147,10 @@ locals {
       value = aws_sqs_queue.results.url
     },
     {
+      name  = "DATABASE_QUERY_LAMBDA"
+      value = aws_lambda_function.database_query.function_name
+    },
+    {
       name  = "VAULT_APPLICATION"
       value = var.VAULT_APPLICATION
     },
@@ -273,6 +277,11 @@ data "aws_iam_policy_document" "task_policy" {
       "sqs:GetQueueUrl"
     ]
     resources = [aws_sqs_queue.this.arn, aws_sqs_queue.results.arn]
+  }
+  statement {
+    effect    = "Allow"
+    actions   = ["lambda:InvokeFunction"]
+    resources = [aws_lambda_function.database_query.arn]
   }
 }
 

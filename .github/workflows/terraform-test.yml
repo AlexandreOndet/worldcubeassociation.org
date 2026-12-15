@@ -22,7 +22,7 @@ jobs:
       - name: Check formatting
         run: terraform fmt -check -recursive -diff ..
       - name: Stub gitignored lambda bundle
-        run: touch lambda/processing_status.zip
+        run: touch lambda/processing_status.zip lambda/database_query/database_query.zip
       - name: Init without backend
         run: terraform init -backend=false
       - name: Validate

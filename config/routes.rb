@@ -191,6 +191,8 @@ Rails.application.routes.draw do
   get 'export/payload/wca-payload-database-dump' => "database#payload_export_permalink", as: :payload_export_permalink
   # redirect from the old path that used to be linked on GitHub
   get 'wst/wca-developer-database-dump.zip' => "database#dev_export_permalink"
+  get 'database-query' => 'database#query', as: :database_query
+  post 'database-query' => 'database#run_query'
 
   get 'persons/new_id' => 'admin/persons#generate_ids'
   get '/persons/results' => 'admin/persons#results', as: :person_results
