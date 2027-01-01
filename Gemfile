@@ -30,6 +30,9 @@ gem 'devise'
 # See https://github.com/hisea/devise-bootstrap-views/issues/55 for more details.
 gem 'devise-i18n'
 gem 'devise-bootstrap-views'
+# NOTE: devise-webauthn has to come before devise-two-factor, otherwise the app crashes at boot
+# with "uninitialized constant Devise::Webauthn". Its minor versions can contain breaking changes.
+gem 'devise-webauthn', '~> 0.6.0'
 gem 'devise-two-factor'
 gem 'rqrcode'
 gem 'doorkeeper'

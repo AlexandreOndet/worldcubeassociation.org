@@ -139,12 +139,19 @@ class User < ApplicationRecord
          #   In order to achieve alphanumeric strings of length n, we need to generate n/2 random bytes.
          otp_backup_code_length: (BACKUP_CODES_LENGTH / 2),
          otp_number_of_backup_codes: NUMBER_OF_BACKUP_CODES
+  devise :passkey_authenticatable
 
   # Backup OTP are stored as a string array in the db
   serialize :otp_backup_codes, coder: YAML
 
   def two_factor_enabled?
     otp_required_for_login
+  end
+
+  # Password managers show this name next to the passkey. Without this method, devise-webauthn
+  # would use `login`, which is nil on saved users, and adding a passkey would fail.
+  def webauthn_user_name
+    email
   end
 
   # When creating an account, we actually don't mind if the user leaves their
@@ -1717,6 +1724,7 @@ class User < ApplicationRecord
 
   def anonymize(new_wca_id = nil)
     skip_reconfirmation!
+    webauthn_credentials.destroy_all
     update(
       email: id.to_s + User::ANONYMOUS_ACCOUNT_EMAIL_ID_SUFFIX,
       name: User::ANONYMOUS_NAME,

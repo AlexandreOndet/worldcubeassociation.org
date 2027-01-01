@@ -1,0 +1,14 @@
+<div id="passkey-error" class="alert alert-danger" role="alert" hidden><%= t('devise.passkeys.error') %></div>
+<script>
+  document.addEventListener('webauthn:prompt:error', (event) => {
+    // Show our own message instead of the alert from devise-webauthn
+    event.preventDefault();
+    // Browsers report a prompt that the user closed as NotAllowedError, which needs no message
+    document.getElementById('passkey-error').hidden = event.detail.error.name === 'NotAllowedError';
+  });
+
+  document.addEventListener('webauthn:unsupported', (event) => {
+    event.target.closest('form').hidden = true;
+  });
+</script>
+<%= javascript_include_tag "devise/webauthn", type: "module" %>

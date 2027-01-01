@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", precision: nil, null: false
@@ -1710,11 +1710,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.string "unconfirmed_wca_id", limit: 255
     t.datetime "updated_at", precision: nil
     t.string "wca_id"
+    t.string "webauthn_id", collation: "ascii_bin"
     t.index ["delegate_id_to_handle_wca_id_claim"], name: "index_users_on_delegate_id_to_handle_wca_id_claim"
     t.index ["delegate_reports_region_type", "delegate_reports_region_id"], name: "index_users_on_delegate_reports_region"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["wca_id"], name: "index_users_on_wca_id", unique: true
+    t.index ["webauthn_id"], name: "index_users_on_webauthn_id", unique: true
   end
 
   create_table "venue_rooms", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -1768,6 +1770,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.index ["competition_id", "revision_number"], name: "index_wcif_revisions_on_competition_id_and_revision_number", unique: true
     t.index ["edited_by_id"], name: "index_wcif_revisions_on_edited_by_id"
     t.index ["oauth_application_id"], name: "index_wcif_revisions_on_oauth_application_id"
+  end
+
+  create_table "webauthn_credentials", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "external_id", limit: 1364, null: false, collation: "ascii_bin"
+    t.string "name", null: false
+    t.text "public_key", null: false
+    t.bigint "sign_count", null: false
+    t.integer "authentication_factor", null: false
+    t.boolean "discoverable", default: false, null: false
+    t.boolean "uv_initialized", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["external_id"], name: "index_webauthn_credentials_on_external_id", unique: true
+    t.index ["user_id"], name: "index_webauthn_credentials_on_user_id"
   end
 
   create_table "wfc_dues_redirects", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -1870,5 +1887,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
   add_foreign_key "user_roles", "users"
   add_foreign_key "wcif_revisions", "oauth_applications", on_delete: :nullify
   add_foreign_key "wcif_revisions", "users", column: "edited_by_id"
+  add_foreign_key "webauthn_credentials", "users"
   add_foreign_key "wfc_dues_redirects", "wfc_xero_users", column: "redirect_to_id"
 end

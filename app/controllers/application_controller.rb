@@ -5,6 +5,8 @@ require "newrelic_rpm"
 class ApplicationController < ActionController::Base
   include Devise::Controllers::StoreLocation
 
+  RECENT_AUTHENTICATION_DURATION = 10.minutes.freeze
+
   protect_from_forgery with: :exception, unless: :oauth_request?
 
   prepend_before_action :set_locale, unless: :ignore_client_language?
@@ -95,6 +97,17 @@ class ApplicationController < ActionController::Base
   end
 
   private
+
+    def recently_authenticated?
+      session[:last_authenticated_at] && session[:last_authenticated_at] > RECENT_AUTHENTICATION_DURATION.ago
+    end
+
+    def check_recent_authentication
+      return if recently_authenticated?
+
+      flash[:danger] = I18n.t("users.edit.sensitive.identity_error")
+      redirect_to profile_edit_path(section: "2fa-check")
+    end
 
     def redirect_to_root_unless_user(action, *)
       redirecting = !current_user&.send(action, *)

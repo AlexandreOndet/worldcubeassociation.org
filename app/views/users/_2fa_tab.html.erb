@@ -1,4 +1,6 @@
+<%= render "passkeys" %>
 
+<h2><%= t("devise.sessions.new.2fa.name") %></h2>
 <p>
 <%= t("devise.sessions.new.2fa.support_desc_html",
       two_factor_link: link_to(t("devise.sessions.new.2fa.name"),
