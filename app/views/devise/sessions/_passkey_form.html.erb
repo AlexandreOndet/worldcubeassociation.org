@@ -1,0 +1,7 @@
+<%= login_with_passkey_form_for(resource_name) do |f| %>
+  <%= hidden_field_tag :classic, true if classic_sign_in? %>
+  <hr>
+  <%# Without `disable_with: false`, the button stays disabled after the user closes the passkey prompt. %>
+  <%= f.submit t('devise.passkeys.sign_in'), class: "btn btn-default", data: { disable_with: false } %>
+<% end %>
+<%= render 'shared/passkey_scripts' %>

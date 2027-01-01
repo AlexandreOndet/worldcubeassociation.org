@@ -131,6 +131,9 @@ ignore_unused:
   - 'faker.name.*'
   - 'devise.mailer.*'
   - 'devise.passwords.send_paranoid_instructions'
+  # These passkey messages are only used inside the devise-webauthn gem
+  - 'devise.passkeys.{passkey_created,passkey_deleted}'
+  - 'devise.failure.{passkey_not_found,passkey_verification_failed,passkey_deletion_failed}'
   # These are keys dynamically built in lib/advancement_condition.rb
   - 'advancement_condition.*'
   # The keys below are all used on the records page

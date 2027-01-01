@@ -621,6 +621,20 @@ en:
       send_paranoid_instructions: "A password reset link will be sent to the email address if it has a registered account with the WCA."
       edit:
         new_password_confirmation: 'Re-enter new password'
+    #context: A passkey replaces the password. Most operating systems and browsers have an official translation for this word.
+    passkeys:
+      title: "Passkeys"
+      description: "A passkey lets you sign in with your fingerprint, face, screen lock or security key instead of your password. It is saved on your device or in your password manager. You will not be asked for a 2FA code when you sign in with a passkey."
+      #context: Label of the field where users name their new passkey
+      name: "Passkey name"
+      name_hint: "Choose a name that helps you recognize it later, such as the device or password manager where you save it."
+      add: "Add a passkey"
+      added_on: "Added on %{date}"
+      delete_confirm: "Delete the passkey %{name}? You will no longer be able to sign in with it."
+      sign_in: "Sign in with a passkey"
+      error: "Something went wrong with your passkey. Please reload the page and try again."
+      passkey_created: "Your passkey was added. You can now use it to sign in."
+      passkey_deleted: "Your passkey was deleted. You can also remove it from your device or password manager."
 
     registrations:
       new:
@@ -694,6 +708,9 @@ en:
     failure:
       invalid: "Invalid email, WCA ID, or password."
       not_found_in_database: "Invalid email, WCA ID, or password."
+      passkey_not_found: "This passkey is not linked to any WCA account."
+      passkey_verification_failed: "We could not verify your passkey. Please try again."
+      passkey_deletion_failed: "We could not delete your passkey. Please try again."
       unconfirmed: "You have to confirm your email address before continuing. Didn't receive a confirmation email? Go to https://www.worldcubeassociation.org/users/confirmation/new to request a new one."
     #context: Overridden key for Devise reconfirmation email subject
     mailer:

@@ -3,8 +3,10 @@
 class SessionsController < Devise::SessionsController
   rate_limit to: 10, within: 1.minute, only: %i[new create] if Rails.env.production?
 
+  # Passkey requests skip our 2FA page. Adding a password to them does not bypass 2FA,
+  # because devise-two-factor rejects the password of a 2FA user when the code is missing.
   prepend_before_action :authenticate_with_two_factor,
-                        if: -> { action_name == 'create' && two_factor_enabled? }
+                        if: -> { action_name == 'create' && params[:public_key_credential].blank? && two_factor_enabled? }
   skip_before_action :require_no_authentication, only: %i[new create]
 
   # Make sure this happens always before any before_action
@@ -68,6 +70,9 @@ class SessionsController < Devise::SessionsController
     # See https://www.rubydoc.info/github/plataformatec/devise/Devise/SessionsController#create-instance_method
     super do |_resource|
       session[:last_authenticated_at] = Time.now
+      # Without this line, the user ID stored after the password step would stay in the session
+      # when the user signs in with a passkey instead of entering their 2FA code.
+      session.delete(:otp_user_id)
     end
   end
 
@@ -127,8 +132,6 @@ class SessionsController < Devise::SessionsController
     def authenticate_via_otp(user)
       if user.validate_and_consume_otp!(user_params[:otp_attempt]) ||
          user.invalidate_otp_backup_code!(user_params[:otp_attempt])
-        # Remove any lingering user data from login
-        session.delete(:otp_user_id)
         user.remember_me = 1 if user_params[:remember_me] == '1'
         user.save!
         sign_in(user, event: :authentication)

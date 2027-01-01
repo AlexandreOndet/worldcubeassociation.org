@@ -1,0 +1,27 @@
+<h2><%= t('devise.passkeys.title') %></h2>
+<p><%= t('devise.passkeys.description') %></p>
+
+<% if @user.passkeys.any? %>
+  <ul class="list-group">
+    <% @user.passkeys.each do |passkey| %>
+      <li class="list-group-item clearfix">
+        <%= link_to t('common.delete'), user_passkey_path(passkey), method: :delete,
+                    data: { confirm: t('devise.passkeys.delete_confirm', name: passkey.name) },
+                    class: "btn btn-danger btn-sm pull-right" %>
+        <strong><%= passkey.name %></strong><br>
+        <%= t('devise.passkeys.added_on', date: l(passkey.created_at.to_date, format: :long)) %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<%= passkey_creation_form_for(:user) do |f| %>
+  <div class="form-group">
+    <%= f.label :name, t('devise.passkeys.name') %>
+    <%= f.text_field :name, required: true, maxlength: 255, class: "form-control" %>
+    <p class="help-block"><%= t('devise.passkeys.name_hint') %></p>
+  </div>
+  <%# Without `disable_with: false`, the button stays disabled after the user closes the passkey prompt. %>
+  <%= f.submit t('devise.passkeys.add'), class: "btn btn-primary", data: { disable_with: false } %>
+<% end %>
+<%= render 'shared/passkey_scripts' %>

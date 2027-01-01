@@ -795,6 +795,7 @@ module DatabaseDumper
           unconfirmed_email
           session_validity_token
           otp_secret
+          webauthn_id
         ],
         fake_values: {
           "dob" => "'1954-12-04'",
@@ -847,6 +848,7 @@ module DatabaseDumper
     }.freeze,
     "vote_options" => :skip_all_rows,
     "votes" => :skip_all_rows,
+    "webauthn_credentials" => :skip_all_rows,
     "server_settings" => {
       column_sanitizers: actions_to_column_sanitizers(
         copy: %w[

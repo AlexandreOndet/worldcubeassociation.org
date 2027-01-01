@@ -425,8 +425,10 @@ body:has(.auth-page) {
   }
 
   // The fallback actions must not read as the primary green button they sit
-  // directly below: asking for a code by email, and declining authorization.
-  #request_2fa_email {
+  // directly below: asking for a code by email, signing in with a passkey, and
+  // declining authorization.
+  #request_2fa_email,
+  .btn-default {
     color: $auth-text;
     background-color: transparent;
     border: 1px solid $auth-border-strong;

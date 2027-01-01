@@ -11,8 +11,6 @@ class UsersController < ApplicationController
   before_action -> { redirect_to_root_unless_user(:can_edit_any_user?) }, only: %i[assign_wca_id confirm_wca_id merge show_for_merge clear_claim_wca_id]
   before_action -> { check_edit_access }, only: %i[show_for_edit update_user_data]
 
-  RECENT_AUTHENTICATION_DURATION = 10.minutes.freeze
-
   def index
     params[:order] = params[:order] == "asc" ? "asc" : "desc"
 
@@ -563,19 +561,8 @@ class UsersController < ApplicationController
     end
   end
 
-  private def recently_authenticated?
-    session[:last_authenticated_at] && session[:last_authenticated_at] > RECENT_AUTHENTICATION_DURATION.ago
-  end
-
   private def set_recent_authentication!
     @recently_authenticated = recently_authenticated?
-  end
-
-  private def check_recent_authentication
-    return if recently_authenticated?
-
-    flash[:danger] = I18n.t("users.edit.sensitive.identity_error")
-    redirect_to profile_edit_path(section: "2fa-check")
   end
 
   # We need this separate method because you cannot define `before_filter` chains
