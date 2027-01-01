@@ -23,7 +23,7 @@ class CreateWebauthnCredentials < ActiveRecord::Migration[8.1]
     end
 
     change_table :users, bulk: true do |t|
-      t.string :webauthn_id, collation: CASE_SENSITIVE_COLLATION, index: { unique: true }
+      t.string :webauthn_id, after: :otp_secret, collation: CASE_SENSITIVE_COLLATION, index: { unique: true }
     end
   end
 end

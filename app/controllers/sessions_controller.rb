@@ -70,7 +70,8 @@ class SessionsController < Devise::SessionsController
     # See https://www.rubydoc.info/github/plataformatec/devise/Devise/SessionsController#create-instance_method
     super do |_resource|
       session[:last_authenticated_at] = Time.now
-      # Forget which user was being asked for a 2FA code
+      # Without this line, the user ID stored after the password step would stay in the session
+      # when the user signs in with a passkey instead of entering their 2FA code.
       session.delete(:otp_user_id)
     end
   end

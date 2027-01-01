@@ -1695,6 +1695,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
     t.text "otp_backup_codes"
     t.boolean "otp_required_for_login", default: false
     t.string "otp_secret"
+    t.string "webauthn_id", collation: "ascii_bin"
     t.bigint "pending_avatar_id"
     t.string "preferred_locale", limit: 255
     t.boolean "receive_delegate_reports", default: false, null: false
@@ -1710,7 +1711,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
     t.string "unconfirmed_wca_id", limit: 255
     t.datetime "updated_at", precision: nil
     t.string "wca_id"
-    t.string "webauthn_id", collation: "ascii_bin"
     t.index ["delegate_id_to_handle_wca_id_claim"], name: "index_users_on_delegate_id_to_handle_wca_id_claim"
     t.index ["delegate_reports_region_type", "delegate_reports_region_id"], name: "index_users_on_delegate_reports_region"
     t.index ["email"], name: "index_users_on_email", unique: true
