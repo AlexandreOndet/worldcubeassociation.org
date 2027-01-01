@@ -1725,7 +1725,7 @@ class User < ApplicationRecord
   def anonymize(new_wca_id = nil)
     skip_reconfirmation!
     webauthn_credentials.destroy_all
-    update(
+    update!(
       email: id.to_s + User::ANONYMOUS_ACCOUNT_EMAIL_ID_SUFFIX,
       name: User::ANONYMOUS_NAME,
       unconfirmed_wca_id: nil,

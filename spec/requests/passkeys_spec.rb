@@ -132,7 +132,7 @@ RSpec.describe "passkeys" do
 
     it "does not accept a passkey after the account was anonymized" do
       credential_json = passkey_credential_json
-      expect(passkey_owner.anonymize).to be true
+      passkey_owner.anonymize
 
       post user_session_path, params: { public_key_credential: credential_json }
 
